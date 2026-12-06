@@ -1,0 +1,18 @@
+[package]
+name = "breathythm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gpui = "0.2.2"
+resvg = "0.45.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tray-icon = "0.28.0"
+
+# shortcut: gpui 0.2.2 pins xattr 0.2.3, which fails on libc >= 0.2.190. Drop when gpui updates.
+[patch.crates-io]
+xattr = { path = "vendor/xattr" }
