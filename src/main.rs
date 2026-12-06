@@ -374,8 +374,11 @@ fn run_tray() {
         }
     }
 
-    // GNOME needs the AppIndicator/KStatusNotifierItem extension to show tray icons.
+    // GNOME shows tray icons through the AppIndicator extension. At login, or while the screen
+    // is locked, it may not be active yet: wait for it (ksni registers when it appears)
+    // instead of exiting with no icon.
     let _handle = Tray
+        .assume_sni_available(true)
         .spawn()
         .expect("tray: StatusNotifier registration failed");
     loop {

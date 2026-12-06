@@ -42,7 +42,9 @@ One binary, one process per role (`src/main.rs`):
 
 ## Gotchas
 
+- The repo uses SHA-256 object IDs. CI needs `actions/checkout@v7` or newer; older versions fail with `couldn't find remote ref <64-hex>`.
+
 - `vendor/xattr` (MIT/Apache-2.0, upstream crate with a one-line change) is patched in via `[patch.crates-io]`. gpui 0.2.2 pulls `xattr 0.2.3`, which does not build with libc >= 0.2.190 on Linux (`ENOATTR` removed; equals `ENODATA`). Drop the patch when gpui updates. Pinning libc instead fails because tokio/mio require a newer one.
-- GNOME has no tray of its own. Icons (Steam's included) go through the AppIndicator extension. Its watcher can get stuck (`Invalid element in string array` / `Property retrieval failed`), and then the tray panics at startup. Fix: `gnome-extensions disable appindicatorsupport@rgcjonas.gmail.com && gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com`.
+- GNOME has no tray of its own. Icons (Steam's included) go through the AppIndicator extension. Its watcher can get stuck (`Invalid element in string array` / `Property retrieval failed`), and then no icon shows. The tray does not exit: it uses `assume_sni_available(true)` and registers once the watcher (re)appears. GNOME also turns the extension off while the screen is locked. Fix a stuck watcher with: `gnome-extensions disable appindicatorsupport@rgcjonas.gmail.com && gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com`.
 - On Wayland the compositor decides where the window goes, so `Bounds::centered` is only a hint.
-- The macOS code (`tray-icon` tray, LaunchAgent autostart, native title bar) has not been compiled or run yet. Linux (GNOME Wayland) is the tested platform.
+- The macOS code (`tray-icon` tray, LaunchAgent autostart, native title bar) is compiled and tested only by CI; it has not been run on a Mac yet. Linux (GNOME Wayland) is the tested platform.

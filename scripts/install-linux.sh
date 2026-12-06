@@ -11,7 +11,10 @@ autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/breathythm.desktop"
 # Start at login: on for a first install only; afterwards the Settings window owns it.
 first_install=0
 [ -e "$bin" ] || [ -e "$autostart" ] || first_install=1
-install -Dm755 target/release/breathythm "$bin"
+# New file + rename: an open popup keeps running the old binary instead of crashing on an
+# overwrite in place.
+install -Dm755 target/release/breathythm "$bin.new"
+mv -f "$bin.new" "$bin"
 icon="$HOME/.local/share/icons/hicolor/scalable/apps/breathythm.svg"
 install -Dm644 assets/lungs.svg "$icon"
 
