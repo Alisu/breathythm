@@ -26,6 +26,16 @@ struct Popup {
     focus: FocusHandle,
 }
 
+/// Session start to use when the cycle count changes. A finished session is rewound so the
+/// next cycle starts `now`, not at some point in the past (it would end at once).
+fn resume_start(start: Instant, cycles: u32, cycle_secs: f32, now: Instant) -> Instant {
+    let session = Duration::from_secs_f32(cycles as f32 * cycle_secs);
+    if now.saturating_duration_since(start) < session {
+        return start; // still running: keep the clock
+    }
+    now.checked_sub(session).unwrap_or(start)
+}
+
 fn button(
     id: impl Into<gpui::ElementId>,
     label: impl Into<gpui::SharedString>,
@@ -79,11 +89,7 @@ impl Render for Popup {
             cx.listener(move |this: &mut Self, _, _, cx| {
                 // Per session only; defaults live in the settings window.
                 let cycle = breath::PACES[this.pace].cycle();
-                if this.start.elapsed().as_secs_f32() >= this.cycles as f32 * cycle {
-                    // Finished: rewind the clock so extra cycles start now, not in the past.
-                    let done_secs = Duration::from_secs_f32(this.cycles as f32 * cycle);
-                    this.start = Instant::now().checked_sub(done_secs).unwrap_or(this.start);
-                }
+                this.start = resume_start(this.start, this.cycles, cycle, Instant::now());
                 this.cycles = this.cycles.saturating_add_signed(delta).max(1);
                 cx.notify();
             })
@@ -436,6 +442,38 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn plus_after_done_resumes_now() {
+        let start = Instant::now();
+        // 3 cycles of 10 s, finished long ago (100 s): next cycle must begin now.
+        let now = start + Duration::from_secs(100);
+        let resumed = resume_start(start, 3, 10.0, now);
+        assert_eq!(now - resumed, Duration::from_secs(30));
+        // Still running (25 s of 30 s): the clock is untouched.
+        let mid = start + Duration::from_secs(25);
+        assert_eq!(resume_start(start, 3, 10.0, mid), start);
+    }
+
+    #[test]
+    fn single_instance_per_role() {
+        let role = format!("test-{}", std::process::id());
+        let first = single_instance(&role);
+        assert!(matches!(first, Ok(Some(_))), "first instance gets the lock");
+        assert!(
+            single_instance(&role).is_err(),
+            "second instance is refused"
+        );
+        drop(first);
+        assert!(
+            matches!(single_instance(&role), Ok(Some(_))),
+            "lock frees on exit"
+        );
+        let dir = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into);
+        let _ = std::fs::remove_file(dir.join(format!("breathythm-{role}.lock")));
+    }
+
     #[test]
     fn lungs_icon_renders() {
         let px = super::lungs_rgba(22);

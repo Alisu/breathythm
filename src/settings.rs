@@ -548,6 +548,13 @@ mod tests {
         assert_eq!(s.session_cycles(0), 12);
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn plist_escapes_exe_path() {
+        let text = autostart_text("/Users/Tom & Jerry/<bin>");
+        assert!(text.contains("<string>/Users/Tom &amp; Jerry/&lt;bin&gt;</string>"));
+    }
+
     #[cfg(target_os = "linux")] // the .desktop keys; macOS uses a plist
     #[test]
     fn autostart_disabled_in_place_reads_as_off() {
