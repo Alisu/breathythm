@@ -1,20 +1,119 @@
-# breathythm
-Breath with rhythm to reduce stress
+# Breathythm
 
-## Run
+**Breathe with rhythm.** A small tray app that paces slow, calming breaths, with timings taken
+from breathing research.
+One click on the tray icon opens a breathing guide in the middle of your screen. Esc closes it.
+
+<p align="center">
+  <img src="docs/pentagon.gif" width="240" alt="Pentagon theme: a shape grows from a line to a triangle, a square, then a pentagon as you breathe in">
+  <img src="docs/circles.gif" width="240" alt="Circles theme: an inner circle grows to meet the outer circle as you breathe in">
+  <img src="docs/face.gif" width="240" alt="Face theme: a sleepy face grows, puffs its cheeks while holding, and blows out">
+</p>
+<p align="center"><sub>One 10-second breath in each theme, drawn by the app's own theme code.</sub></p>
+
+## Why it helps
+
+- **The right pace.** About 6 breaths a minute is the most studied pace for calming the body.
+  Breathing and heart rhythm line up there, and heart rate variability (a common marker of
+  relaxation) goes up.
+- **A longer breath out.** Breathing out for longer than you breathe in gave more relaxation and
+  stress relief than the reverse ([Van Diest et al. 2014](https://research.vu.nl/en/publications/inhalationexhalation-ratio-modulates-the-effect-of-slow-breathing/)).
+- **Five minutes is enough.** Five minutes is the most common session length in these studies,
+  and a daily 5-minute practice improved mood and lowered stress ([Balban et al. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/)).
+- **It moves like a real breath.** Airflow starts gently, peaks, and eases off. The shape grows
+  quickly at first and slows as it reaches the outline, so you never feel rushed at the top.
+
+## Features
+
+- **Two paces.** Both keep the long breath out.
+
+  | Pace     | Breathe in | Hold | Breathe out | One breath | Breaths/min | 5-minute session |
+  |----------|-----------:|-----:|------------:|-----------:|------------:|-----------------:|
+  | Standard | 3 s        | 1 s  | 6 s         | 10 s       | 6           | 30 breaths       |
+  | Slow     | 4 s        | 2 s  | 9 s         | 15 s       | 4           | 20 breaths       |
+
+- **Three themes.** Pentagon, Circles and a sleepy Face. Each one shows the phase by color
+  (green in, yellow hold, pink-violet out) and by a big **In / Hold / Out** label.
+- **Your session, your length.** Count it in minutes or in breaths, and add or remove breaths
+  with − / + while you breathe.
+- **Settings that save themselves.** Start at login, default theme, pace and session length.
+  There is no Save button.
+- **Native and light.** Rust with [GPUI](https://www.gpui.rs/), the GPU-rendered UI framework
+  behind the Zed editor. No browser engine, nothing running in the background except the tray icon.
+
+## Install
+
+### Linux
+
+You need current stable [Rust](https://rustup.rs/) and the libraries GPUI builds against.
+On Debian or Ubuntu:
 
 ```sh
-cargo run --release            # tray icon; click it to open the popup
-cargo run --release -- --popup # popup only
+sudo apt install pkg-config libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev \
+  libwayland-dev libfontconfig-dev libfreetype-dev
 ```
 
-Install on Linux (tray icon at every login, plus an app-menu entry): `./scripts/install-linux.sh`
+Then, from a clone of this repository:
 
-Esc closes the popup. The ⚙ button cycles breathing themes.
-Tray menu > Settings: start at login, default theme, pace and session length (by time or by cycles).
+```sh
+./scripts/install-linux.sh
+```
 
-Paces: Standard 10 s (inhale 3, hold 1, exhale 6) and Slow 15 s (4, 2, 9).
-Sessions default to 5 minutes: 30 standard or 20 slow cycles.
-See `src/breath.rs` for the sources.
+This installs Breathythm for your user only: the app in `~/.local/bin`, an entry in your app
+menu, and the tray icon at login. Run it again to update.
 
-Linux on GNOME needs the AppIndicator extension to show tray icons. On KDE it works without extra setup.
+**GNOME:** tray icons need the
+[AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
+Ubuntu ships it enabled. KDE Plasma needs nothing extra.
+
+### macOS
+
+macOS builds and passes its tests in CI, but nobody has run it on a real Mac yet.
+Feedback is welcome.
+
+```sh
+cargo run --release
+```
+
+## Use it
+
+| Where       | What                                                                |
+|-------------|---------------------------------------------------------------------|
+| Tray icon   | Click to breathe. The menu has Breathe, Settings and Quit.          |
+| Popup       | **Esc** closes. Top left switches pace, top right switches theme. |
+| Popup       | **− / +** at the bottom change this session's number of breaths.   |
+| Settings    | Start at login, default theme, pace, and session by time or breaths. |
+
+Popup buttons change only the current session. Your defaults live in Settings and are saved to
+`~/.config/breathythm/settings`.
+
+## The research
+
+| Claim | Source |
+|-------|--------|
+| About 6 breaths/min (resonance breathing) raises heart rate variability and helps mood | [Steffen et al. 2017](https://pubmed.ncbi.nlm.nih.gov/28890890/) |
+| A fixed 6 breaths/min works as well as a personally tuned rate | [Laborde et al. 2021](https://eprints.bournemouth.ac.uk/38163/7/Psychophysiology%20-%202021%20-%20Laborde%20-%20Psychophysiological%20effects%20of%20slow%E2%80%90paced%20breathing%20at%20six%20cycles%20per%20minute%20with%20or.pdf) |
+| Breathing out longer than in (ratio 0.42) relaxes more | [Van Diest et al. 2014](https://research.vu.nl/en/publications/inhalationexhalation-ratio-modulates-the-effect-of-slow-breathing/) |
+| 5 minutes is the most common single-session length | [You, Laborde et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8656666/) |
+| A daily 5-minute breathing practice improves mood and lowers arousal | [Balban et al. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/) |
+
+The evidence is honest about its limits. A [2024 replication](https://link.springer.com/article/10.1007/s10484-024-09637-2)
+found that the in/out ratio did not change heart rate variability, so slowing
+down is the part with the strongest support. The Slow pace (4 breaths/min) sits a little below
+the range the studies tested.
+
+Breathythm is a relaxation aid, not a medical device.
+
+## Development
+
+```sh
+cargo run -- --popup   # open the breathing popup directly
+cargo test
+cargo clippy --all-targets -- -D warnings
+```
+
+[`AGENTS.md`](AGENTS.md) explains the architecture and the known gotchas.
+
+## License
+
+[GPL-3.0](LICENSE).
