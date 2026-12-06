@@ -77,6 +77,15 @@ cargo run --release
 
 ## Use it
 
+<p align="center">
+  <img src="docs/tray.png" width="440" alt="The lungs icon in the GNOME top bar, with its menu open: Breathe, Settings, Quit">
+</p>
+<p align="center">
+  <img src="docs/popup.png" width="300" alt="The breathing popup in the Face theme, breathing in, with the pace button, theme button and breath counter">
+  <img src="docs/settings.png" width="330" alt="The settings window: start at login, default theme, default pace and default session">
+</p>
+<p align="center"><sub>On GNOME: the tray menu, the popup and the settings window.</sub></p>
+
 | Where       | What                                                                |
 |-------------|---------------------------------------------------------------------|
 | Tray icon   | Click to breathe. The menu has Breathe, Settings and Quit.          |
