@@ -95,14 +95,16 @@ pub struct Shape {
     pub stroke: Option<(f32, u32)>,
 }
 
-/// A theme turns (level, phase) into shapes, painted in order.
-pub type Theme = fn(f32, Phase) -> Vec<Shape>;
+/// A theme turns (level, phase, seconds since start) into shapes, painted in order.
+/// Only Wave uses the time, for motion that goes on whatever the breath does.
+pub type Theme = fn(f32, Phase, f32) -> Vec<Shape>;
 
 /// (name, theme, phase-label color 0xRRGGBB picked for contrast with its background).
 pub const THEMES: &[(&str, Theme, u32)] = &[
-    ("Pentagon", |l, ph| outline(pentagon(l), ph), 0xd1d5db), // light gray on near-black
-    ("Circles", |l, ph| outline(circles(l), ph), 0xd1d5db),
-    ("Face", face, 0x2b2b2b), // satin black on the bright phase colors
+    ("Pentagon", |l, ph, _| outline(pentagon(l), ph), 0xd1d5db), // light gray on near-black
+    ("Circles", |l, ph, _| outline(circles(l), ph), 0xd1d5db),
+    ("Face", |l, ph, _| face(l, ph), 0x2b2b2b), // satin black on the bright phase colors
+    ("Wave", wave, 0xd1d5db),
 ];
 
 /// Outline themes: fixed outer line, inner shape tinted by phase.
@@ -232,6 +234,99 @@ fn face(level: f32, phase: Phase) -> Vec<Shape> {
     v
 }
 
+/// Water in a round glass: breathing in raises it, breathing out lowers it.
+/// The water's mean area goes from MIN to MAX of the disc as `level` goes 0..1, so it still
+/// tracks lung volume, with some water left when empty and room for the crests when full.
+/// Two rolling sine waves on the surface keep moving with `t`, the hold included.
+/// A back wave in a lighter tint gives depth; a faint line marks the full-inhale level.
+fn wave(level: f32, phase: Phase, t: f32) -> Vec<Shape> {
+    const MIN: f32 = 0.08;
+    const MAX: f32 = 0.85;
+    let c = phase_color(phase);
+    let mean = water_line(MIN + (MAX - MIN) * level.clamp(0.0, 1.0));
+    let (back, _) = water(mean - 0.05, 0.8 - 0.7 * t);
+    let (front, surface) = water(mean, t);
+    let top = water_line(MAX);
+    let half = (1.0 - top * top).sqrt();
+    vec![
+        Shape {
+            pts: back,
+            closed: true,
+            fill: Some(c << 8 | 0x33),
+            stroke: None,
+        },
+        Shape {
+            pts: front,
+            closed: true,
+            fill: Some(c << 8 | 0x66),
+            stroke: None,
+        },
+        Shape {
+            pts: surface,
+            closed: false,
+            fill: None,
+            stroke: Some((0.012, c << 8 | 0xff)),
+        },
+        Shape {
+            pts: vec![(-half, top), (half, top)],
+            closed: false,
+            fill: None,
+            stroke: Some((0.008, 0xffffff4d)),
+        },
+        disc_ring(),
+    ]
+}
+
+/// Height y (down) of a flat water line that leaves `frac` of the unit disc below it.
+fn water_line(frac: f32) -> f32 {
+    // Segment below y = d holds (acos d - d√(1-d²)) / π of the disc, falling with d: bisect.
+    let below = |d: f32| (d.acos() - d * (1.0 - d * d).sqrt()) / std::f32::consts::PI;
+    let (mut lo, mut hi) = (-1.0f32, 1.0f32);
+    for _ in 0..32 {
+        let m = (lo + hi) / 2.0;
+        if below(m) > frac {
+            lo = m;
+        } else {
+            hi = m;
+        }
+    }
+    hi
+}
+
+/// Water polygon in the unit disc under a wavy surface around `mean`, plus that surface
+/// as an open line. `s` moves the waves: two sines of different length and speed.
+fn water(mean: f32, s: f32) -> (Vec<Pt>, Vec<Pt>) {
+    const N: usize = 96;
+    // x = -cos θ packs samples near the rim, where the circle bends fastest.
+    let xs: Vec<f32> = (0..=N)
+        .map(|i| -(std::f32::consts::PI * i as f32 / N as f32).cos())
+        .collect();
+    let surface: Vec<Pt> = xs
+        .iter()
+        .map(|&x| {
+            let y = mean + 0.07 * (2.6 * x - 1.7 * s).sin() + 0.035 * (4.3 * x + 1.1 * s).sin();
+            let b = (1.0 - x * x).max(0.0).sqrt();
+            (x, y.clamp(-b, b))
+        })
+        .collect();
+    let mut poly: Vec<Pt> = xs
+        .iter()
+        .map(|&x| (x, (1.0 - x * x).max(0.0).sqrt()))
+        .collect();
+    poly.extend(surface.iter().rev());
+    (poly, surface)
+}
+
+/// Fixed rim, the same outer line as the outline themes.
+fn disc_ring() -> Shape {
+    Shape {
+        pts: arc((0.0, 0.0), 1.0, 0.0, 360.0, 96),
+        closed: true,
+        fill: None,
+        stroke: Some((0.018, 0xe2e8f0ff)),
+    }
+}
+
 /// Concentric circles. Inner area is proportional to `level`, so radius = √level.
 fn circles(level: f32) -> (Vec<Pt>, Vec<Pt>) {
     let ring = |r: f32| -> Vec<Pt> {
@@ -249,14 +344,17 @@ fn lerp(a: Pt, b: Pt, s: f32) -> Pt {
     (a.0 + (b.0 - a.0) * s, a.1 + (b.1 - a.1) * s)
 }
 
-fn tri_area(a: Pt, b: Pt, c: Pt) -> f32 {
-    ((b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1)).abs() / 2.0
-}
-
+/// Shoelace area of a simple polygon, convex or not.
 fn area(p: &[Pt]) -> f32 {
-    (1..p.len() - 1)
-        .map(|i| tri_area(p[0], p[i], p[i + 1]))
-        .sum()
+    let n = p.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (p[i], p[(i + 1) % n]);
+            a.0 * b.1 - b.0 * a.1
+        })
+        .sum::<f32>()
+        .abs()
+        / 2.0
 }
 
 /// Regular pentagon, flat bottom side: top, upper-right, bottom-right, bottom-left, upper-left.
@@ -358,7 +456,7 @@ mod tests {
         for (name, theme, _) in THEMES {
             for ph in [Phase::In, Phase::Hold, Phase::Out] {
                 for l in [0.0, 0.5, 1.0] {
-                    let shapes = theme(l, ph);
+                    let shapes = theme(l, ph, 1.3);
                     assert!(
                         !shapes.is_empty() && shapes.iter().all(|s| s.pts.len() >= 2),
                         "{name}"
@@ -375,6 +473,30 @@ mod tests {
             let f = i as f32 / 20.0;
             assert!((area(&circles(f).1) / full - f).abs() < 1e-4, "level {f}");
         }
+    }
+
+    #[test]
+    fn wave_rises_with_level() {
+        let disc = std::f32::consts::PI;
+        assert!((water_line(0.5)).abs() < 1e-5, "half full at the middle");
+        for k in 0..40 {
+            let t = k as f32 * 0.37;
+            let mut last = 0.0;
+            for i in 0..=20 {
+                let f = i as f32 / 20.0;
+                let (poly, _) = water(water_line(0.08 + 0.77 * f), t);
+                let a = area(&poly) / disc;
+                // Waves add and remove a little water; the mean stays near the target.
+                assert!((a - (0.08 + 0.77 * f)).abs() < 0.03, "level {f} t {t}: {a}");
+                assert!(a >= last - 0.01, "rises with level, t {t}");
+                last = a;
+            }
+        }
+        let (a, b) = (water(0.0, 0.0).1, water(0.0, 1.0).1);
+        assert!(
+            a.iter().zip(&b).any(|(p, q)| (p.1 - q.1).abs() > 0.01),
+            "waves move"
+        );
     }
 
     #[test]
