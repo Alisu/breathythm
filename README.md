@@ -72,9 +72,15 @@ Ubuntu ships it enabled. KDE Plasma needs nothing extra.
 macOS builds and passes its tests in CI, but nobody has run it on a real Mac yet.
 Feedback is welcome.
 
+You need current stable [Rust](https://rustup.rs/). Then, from a clone of this repository:
+
 ```sh
-cargo run --release
+cargo run --release --features gpui/runtime_shaders
 ```
+
+`gpui/runtime_shaders` compiles GPUI's Metal shaders when the app starts. Without it the build
+calls the `metal` compiler, which comes with the full Xcode app: the Command Line Tools alone
+do not have it, and the build fails.
 
 ## Use it
 
@@ -121,6 +127,8 @@ cargo run -- --popup   # open the breathing popup directly
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
+
+On macOS without the full Xcode app, add `--features gpui/runtime_shaders` to each command.
 
 [`AGENTS.md`](AGENTS.md) explains the architecture and the known gotchas.
 
