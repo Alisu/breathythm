@@ -1,10 +1,10 @@
 //! User defaults, saved to `$XDG_CONFIG_HOME/breathythm/settings` (else `~/.config/...`, macOS
 //! too), plus the start-at-login switch and the settings window (`breathythm --settings`).
 
-use crate::{Close, breath, button};
+use crate::{Close, TITLEBAR_H, breath};
 use gpui::{
-    App, Context, Decorations, ElementId, FocusHandle, MouseButton, Render, ScrollHandle, Window,
-    canvas, deferred, div, prelude::*, px, rgb, size,
+    App, Context, ElementId, FocusHandle, Render, ScrollHandle, Window, canvas, deferred, div,
+    prelude::*, px, rgb, size,
 };
 use std::io;
 use std::path::PathBuf;
@@ -185,7 +185,6 @@ pub struct SettingsWindow {
     focus: FocusHandle,
 }
 
-const TITLEBAR_H: f32 = 40.;
 const BOTTOM_BAR_H: f32 = 56.;
 
 impl SettingsWindow {
@@ -240,6 +239,22 @@ impl SettingsWindow {
     }
 }
 
+fn button(
+    id: impl Into<gpui::ElementId>,
+    label: impl Into<gpui::SharedString>,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .bg(rgb(0x2d3748))
+        .text_color(rgb(0xe2e8f0))
+        .text_sm()
+        .cursor_pointer()
+        .child(label.into())
+}
+
 fn choice(
     id: impl Into<ElementId>,
     label: impl Into<gpui::SharedString>,
@@ -263,46 +278,8 @@ fn row() -> gpui::Div {
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let s = &self.s;
-        // GNOME (Wayland) draws no title bar for us: draw a GNOME-style one, close button only.
-        let csd = matches!(window.window_decorations(), Decorations::Client { .. });
-        let chrome = BOTTOM_BAR_H + if csd { TITLEBAR_H } else { 0. };
-        let titlebar = csd.then(|| {
-            div()
-                .h(px(TITLEBAR_H))
-                .flex_none()
-                .flex()
-                .items_center()
-                .px_2()
-                .bg(rgb(0x1a2029))
-                .border_b_1()
-                .border_color(rgb(0x2d3748))
-                .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-                .child(div().w(px(28.)))
-                .child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .justify_center()
-                        .font_weight(gpui::FontWeight::BOLD)
-                        .child("Breathythm settings"),
-                )
-                .child(
-                    div()
-                        .id("titlebar-close")
-                        .size(px(28.))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded_full()
-                        .bg(rgb(0x2d3748))
-                        .hover(|d| d.bg(rgb(0x475569)))
-                        .cursor_pointer()
-                        .child("✕")
-                        // Keep the press from starting a window drag.
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .on_click(|_, _, cx| cx.quit()),
-                )
-        });
+        let titlebar = crate::titlebar(window, "Breathythm settings");
+        let chrome = BOTTOM_BAR_H + if titlebar.is_some() { TITLEBAR_H } else { 0. };
         let [std_pace, slow_pace] = [&breath::PACES[0], &breath::PACES[1]];
         let (value, hint) = if s.by_time {
             let secs = s.minutes as f32 * 60.0;
