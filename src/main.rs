@@ -69,9 +69,9 @@ impl Render for Popup {
             breath::Phase::Out => "Out",
         };
         let shapes = if done {
-            theme(0.0, breath::Phase::Out)
+            theme(0.0, breath::Phase::Out, t)
         } else {
-            theme(pace.level(t), pace.phase(t))
+            theme(pace.level(t), pace.phase(t), t)
         };
         let secs = (self.cycles as f32 * pace.cycle()) as u32;
         let status = if done {
