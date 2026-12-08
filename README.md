@@ -69,8 +69,9 @@ Ubuntu ships it enabled. KDE Plasma needs nothing extra.
 
 ### macOS
 
-macOS builds and passes its tests in CI, but nobody has run it on a real Mac yet.
-Feedback is welcome.
+Tried by hand on one Mac (Apple silicon, macOS 15): the tray, the popup and the settings
+window work. There is no Mac install step yet: run it from the clone. Start at login then
+points at the build in `target/release`. Feedback is welcome.
 
 You need current stable [Rust](https://rustup.rs/). Then, from a clone of this repository:
 
