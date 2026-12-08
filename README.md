@@ -34,9 +34,9 @@ One click on the tray icon opens a breathing guide in the middle of your screen.
   | Slow     | 4 s        | 2 s  | 9 s         | 15 s       | 4           | 20 breaths       |
 
 - **Four themes.** Pentagon, Circles, a sleepy Face and rolling Wave water. Each one shows the phase by color
-  (green in, yellow hold, pink-violet out) and by a big **In / Hold / Out** label.
-- **Your session, your length.** Count it in minutes or in breaths, and add or remove breaths
-  with − / + while you breathe.
+  (green in, yellow hold, pink-violet out, blending around the color wheel at each change) and by a big
+  **In / Hold / Out** label.
+- **Your session, your length.** Count it in minutes or in breaths.
 - **Settings that save themselves.** Start at login, default theme, pace and session length.
   There is no Save button.
 - **Native and light.** Rust with [GPUI](https://www.gpui.rs/), the GPU-rendered UI framework
@@ -89,7 +89,7 @@ do not have it, and the build fails.
   <img src="docs/tray.png" width="440" alt="The lungs icon in the GNOME top bar, with its menu open: Breathe, Settings, Quit">
 </p>
 <p align="center">
-  <img src="docs/popup.png" width="300" alt="The breathing popup in the Face theme, breathing in, with the pace button, theme button and breath counter">
+  <img src="docs/popup.png" width="300" alt="The breathing popup in the Face theme, breathing in">
   <img src="docs/settings.png" width="330" alt="The settings window: start at login, default theme, default pace and default session">
 </p>
 <p align="center"><sub>On GNOME: the tray menu, the popup and the settings window.</sub></p>
@@ -97,11 +97,10 @@ do not have it, and the build fails.
 | Where       | What                                                                |
 |-------------|---------------------------------------------------------------------|
 | Tray icon   | Click to breathe. The menu has Breathe, Settings and Quit.          |
-| Popup       | **Esc** closes. Top left switches pace, top right switches theme. |
-| Popup       | **− / +** at the bottom change this session's number of breaths.   |
+| Popup       | Display only: pace, phase and progress on one line at the bottom. **Esc** or ✕ closes. |
 | Settings    | Start at login, default theme, pace, and session by time or breaths. |
 
-Popup buttons change only the current session. Your defaults live in Settings and are saved to
+Your defaults live in Settings and are saved to
 `~/.config/breathythm/settings`.
 
 ## The research
