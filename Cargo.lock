@@ -691,6 +691,8 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "ksni",
+ "objc2",
+ "objc2-app-kit",
  "resvg",
  "tray-icon",
 ]

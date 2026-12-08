@@ -404,6 +404,14 @@ fn run_tray() {
 
     // GPUI only hosts the macOS run loop here; this process opens no window.
     Application::new().run(|_cx: &mut App| {
+        // gpui makes every app a Dock app ("Regular"); the tray lives in the menu bar, so switch
+        // it to "Accessory": no Dock icon, no app menu. Only here: the popup and settings stay
+        // Regular, because macOS does not bring an Accessory app's new window to the front.
+        if let Some(mtm) = objc2::MainThreadMarker::new() {
+            use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+            NSApplication::sharedApplication(mtm)
+                .setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+        }
         TrayIconEvent::set_event_handler(Some(|e| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,

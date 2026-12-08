@@ -12,6 +12,9 @@ ksni = { version = "0.3.8", default-features = false, features = ["blocking", "a
 
 [target.'cfg(target_os = "macos")'.dependencies]
 tray-icon = "0.28.0"
+# Already pulled in by tray-icon; used to keep the tray out of the Dock (see run_tray).
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
 
 # shortcut: gpui 0.2.2 pins xattr 0.2.3, which fails on libc >= 0.2.190. Drop when gpui updates.
 [patch.crates-io]
