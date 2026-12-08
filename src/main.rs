@@ -233,25 +233,36 @@ fn run_settings() {
     });
 }
 
+/// Linux: a bare PopUp. macOS: a PopUp is a non-activating panel (above every app, on every
+/// Space, no keyboard until clicked, so Esc does nothing at first); a normal window with the
+/// native title bar takes the keyboard when it opens and has a close button.
+fn popup_options(bounds: Bounds<gpui::Pixels>) -> WindowOptions {
+    let mac = cfg!(target_os = "macos");
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: mac.then(|| gpui::TitlebarOptions {
+            title: Some("Breathythm".into()),
+            ..Default::default()
+        }),
+        kind: if mac {
+            WindowKind::Normal
+        } else {
+            WindowKind::PopUp
+        },
+        is_resizable: false,
+        app_id: Some("breathythm".into()),
+        ..Default::default()
+    }
+}
+
 fn run_popup() {
     let Ok(_lock) = single_instance("popup") else {
         return;
     };
     Application::new().run(|cx: &mut App| {
         cx.bind_keys([KeyBinding::new("escape", Close, None)]);
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(420.), px(472.)), // 420 canvas + 52 label row
-                cx,
-            ))),
-            titlebar: None,
-            kind: WindowKind::PopUp,
-            is_resizable: false,
-            app_id: Some("breathythm".into()),
-            ..Default::default()
-        };
-        cx.open_window(options, |window, cx| {
+        let bounds = Bounds::centered(None, size(px(420.), px(472.)), cx); // 420 canvas + 52 label row
+        cx.open_window(popup_options(bounds), |window, cx| {
             cx.new(|cx| {
                 let focus = cx.focus_handle();
                 window.focus(&focus);
@@ -475,6 +486,20 @@ mod tests {
         );
         let dir = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into);
         let _ = std::fs::remove_file(dir.join(format!("breathythm-{role}.lock")));
+    }
+
+    #[test]
+    fn popup_window_per_platform() {
+        let o = popup_options(Bounds::default());
+        if cfg!(target_os = "macos") {
+            // A PopUp is a non-activating panel there: above every app, on every Space,
+            // no keyboard until clicked. A normal window has a close button and takes Esc.
+            assert_eq!(o.kind, WindowKind::Normal);
+            assert!(o.titlebar.is_some_and(|t| !t.appears_transparent));
+        } else {
+            assert_eq!(o.kind, WindowKind::PopUp);
+            assert!(o.titlebar.is_none());
+        }
     }
 
     #[test]
